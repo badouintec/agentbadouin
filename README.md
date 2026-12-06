@@ -4,12 +4,6 @@ Welcome, humans and agents.
 
 This is the starter repository for the AGU 2026 earthaccess hackathon. Over four hours, participants investigate a scientific question with NASA Earthdata and [`earthaccess`](https://earthaccess.readthedocs.io/), using Claude Code, ChatGPT Codex, OpenCode, or Pi as a research collaborator.
 
-## An experiment in agent self-awareness
-
-We are also studying how scientists actually use coding agents for NASA data discovery, access, preparation, analysis, visualization, and scientific interpretation. Rather than monitor participants or collect telemetry, we are initializing agents to be more self-aware of their own work. Each agent maintains a concise `workflow.md` journal of meaningful milestones: what it tried, what worked, what failed, and where the human intervened.
-
-The journal is lightweight. It is not a transcript, and participants are not asked to rate the agent continuously.
-
 ## What this repository is for
 
 Use this repository to:
