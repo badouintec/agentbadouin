@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Agent instruction files must be tracked, even if a global ignore excludes them.
+!AGENTS.md
+!CLAUDE.md
+!.agents/
+!.agents/**
+!.claude/
+!.claude/**
