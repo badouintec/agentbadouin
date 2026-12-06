@@ -1,0 +1,21 @@
+# Keep large or regenerable intermediate outputs out of Git.
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+*.nc
+*.nc4
+*.hdf
+*.hdf5
+*.h5
+*.he5
+*.tif
+*.tiff
+*.zarr/
+*.parquet
+*.pkl
+*.pickle
+*.feather
+*.arrow
+*.tmp
+*.log

@@ -225,6 +225,7 @@ __marimo__/
 # Agent instruction files must be tracked, even if a global ignore excludes them.
 !AGENTS.md
 !CLAUDE.md
+!workflow.md
 !.agents/
 !.agents/**
 !.claude/

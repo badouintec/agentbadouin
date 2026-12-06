@@ -11,8 +11,8 @@ This skill follows the Agent Skills layout and is discovered from `.agents/skill
 
 ## 1. Gather evidence
 
-1. Read `workflow.md` in the project root. Never modify or replace the journal.
-2. Inspect relevant project artifacts and available evidence: notebooks, scripts, logs, output files, figures, dataset identifiers, and other files created during the session.
+1. Read `workflow.md` in the project root. Never modify or replace the journal. It includes a short guide section; use only the research objective, agent and tools, and milestone entries as journal evidence, not the guide text.
+2. Inspect relevant project artifacts and available evidence: notebooks, scripts, logs, output files, figures, dataset identifiers, files under `work/`, and `data/manifest.tsv` for staged data. Do not include raw data contents.
 3. Use only what the journal and project evidence support. Mark unavailable information as `Unknown`; do not invent details.
 4. Clearly distinguish observed facts from interpretations. For example, "the agent used `earthaccess` to find dataset X" is a fact if supported; "this saved several hours" is an interpretation and must cite evidence or be omitted.
 

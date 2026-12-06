@@ -8,11 +8,14 @@ These instructions apply in Claude Code, ChatGPT Codex, OpenCode, Pi, and compat
 
 ## During the hackathon
 
-- At the beginning of the work session, create `workflow.md` in the project root if it does not already exist.
+- At the beginning of the work session, use `workflow.md` in the project root as the working journal. The starter provides it as a guide and journal template. Preserve the guide and any existing entries; fill in the journal sections and append milestones.
+- If `workflow.md` is missing, create it with the journal structure below.
 - Record the scientific question or research objective as soon as it is known.
 - Record the agent and tools being used when known.
 - Maintain a concise journal of meaningful milestones.
 - Record activities related to NASA Earthdata, `earthaccess`, dataset discovery, data access, preparation, processing, analysis, visualization, and scientific interpretation.
+- Stage downloaded or prepared NASA data under `data/` and keep notebooks, scripts, and small artifacts under `work/`. Never commit raw or staged data.
+- After staging or changing data, update `data/manifest.tsv` with each file's relative path, size, modification time, and optional SHA-256. The manifest is tracked; the data files are not.
 - Record significant successes, failures, blockers, and changes in approach.
 - Record meaningful human interventions, such as participant corrections, decisions, or assistance needed.
 
@@ -64,7 +67,7 @@ Do not record API keys, credentials, tokens, passwords, unnecessary personal inf
 
 When the participant asks to finalize the workflow report, use the `workflow-postmortem` skill. If skill invocation is unavailable, read `.agents/skills/workflow-postmortem/SKILL.md` and follow its instructions.
 
-The final report must be based on `workflow.md` and available project evidence. Clearly distinguish observed facts from interpretations, and mark unavailable information as `Unknown`. Do not invent details.
+The final report must be based on `workflow.md` and available project evidence. `workflow.md` includes a short guide section; treat only the research objective, agent and tools, and milestone entries as journal evidence, not the guide text. Clearly distinguish observed facts from interpretations, and mark unavailable information as `Unknown`. Do not invent details.
 
 Save the report locally under `reports/` in the participant's fork. Show the complete report to the participant, remind them that it will be visible to people with access to the central repository, and ask them to review it and explicitly approve submission.
 

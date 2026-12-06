@@ -1,0 +1,5 @@
+# Never commit raw or staged NASA data.
+*
+!.gitignore
+!README.md
+!manifest.tsv
