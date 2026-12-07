@@ -8,9 +8,10 @@ This is not the final report. The final report is written separately under `repo
 
 ### Before you start
 
-1. Fork this repository to your GitHub account.
-2. Clone your fork and open the folder in Claude Code, ChatGPT Codex, OpenCode, or Pi.
-3. Start working on your scientific question. The agent will fill in the journal sections below as the work develops.
+1. Fork this repository to your GitHub account, or use **Use this template** to create your own copy.
+2. Clone your copy and open the folder in Claude Code, ChatGPT Codex, OpenCode, or Pi.
+3. Optional: run `./start` to configure the Earthaccess inference connection and launch your agent. In a Codespace, run `./start` in the terminal.
+4. Start working on your scientific question. The agent will fill in the journal sections below as the work develops.
 
 ### During the hackathon
 

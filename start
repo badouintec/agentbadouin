@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_ROOT="$(cd -- "$(dirname -- "$0")" && pwd)"
+cd "$REPO_ROOT"
+
+AGENT="${AGENT:-}"
+CONFIGURE_ONLY=0
+NO_OPEN=0
+ENROLLMENT_URL="https://agu26.earthaccess.org/start"
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --agent) AGENT="${2:?missing agent}"; shift 2 ;;
+    --configure-only) CONFIGURE_ONLY=1; shift ;;
+    --no-open) NO_OPEN=1; shift ;;
+    -h|--help)
+      cat <<'EOF'
+Usage: ./start [--agent claude|codex|opencode|pi] [--configure-only] [--no-open]
+
+Opens the AGU enrollment page, configures the selected coding agent with your
+personal inference key, verifies inference, and launches the agent from this
+repository.
+EOF
+      exit 0 ;;
+    *) echo "unknown option: $1" >&2; exit 2 ;;
+  esac
+done
+
+claim_name() {
+  case "$1" in
+    claude) echo "Claude Code" ;;
+    codex) echo "Codex" ;;
+    opencode) echo "OpenCode" ;;
+    pi) echo "Pi" ;;
+    *) return 1 ;;
+  esac
+}
+
+installed() {
+  command -v "$1" >/dev/null 2>&1
+}
+
+if [ -z "$AGENT" ]; then
+  printf '%s\n' "Choose your coding agent:"
+  printf '  1) Claude Code\n  2) Codex\n  3) OpenCode\n  4) Pi\n'
+  printf 'Agent [1-4]: '
+  read -r choice
+  case "$choice" in
+    1|claude) AGENT=claude ;;
+    2|codex) AGENT=codex ;;
+    3|opencode) AGENT=opencode ;;
+    4|pi) AGENT=pi ;;
+    *) echo "invalid agent selection" >&2; exit 2 ;;
+  esac
+fi
+
+claim_name "$AGENT" >/dev/null || { echo "unsupported agent: $AGENT" >&2; exit 2; }
+
+if ! installed "$AGENT"; then
+  echo "The selected agent is not installed: $AGENT" >&2
+  echo "Install it and rerun ./start, or use the local enrollment installer." >&2
+  exit 1
+fi
+
+open_url() {
+  [ "$NO_OPEN" -eq 1 ] && return 0
+  [ -n "${CODESPACES:-}" ] && return 0
+  if command -v open >/dev/null 2>&1; then
+    open "$1" >/dev/null 2>&1 || true
+  elif command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "$1" >/dev/null 2>&1 || true
+  fi
+}
+
+read_clipboard() {
+  if command -v pbpaste >/dev/null 2>&1; then
+    pbpaste 2>/dev/null || true
+  elif command -v wl-paste >/dev/null 2>&1; then
+    wl-paste -n 2>/dev/null || true
+  elif command -v xclip >/dev/null 2>&1; then
+    xclip -selection clipboard -o 2>/dev/null || true
+  fi
+}
+
+normalize_key() {
+  printf '%s' "$1" | tr -d '\r' | sed -n 's/^[[:space:]]*\(sk-[A-Za-z0-9_-]*\)[[:space:]]*$/\1/p' | head -n 1
+}
+
+KEY="${EARTHACCESS_INFERENCE_KEY:-}"
+KEY="$(normalize_key "$KEY")"
+
+if [ -z "$KEY" ]; then
+  echo "Open this page, sign in, reveal your Earthaccess key, and copy it:" >&2
+  echo "  $ENROLLMENT_URL" >&2
+  open_url "$ENROLLMENT_URL"
+  printf 'Press Enter after copying the key... ' >&2
+  read -r _ || true
+  KEY="$(normalize_key "$(read_clipboard)")"
+fi
+
+if [ -z "$KEY" ] && [ -t 0 ]; then
+  printf 'Paste your Earthaccess key (input hidden): ' >&2
+  stty -echo 2>/dev/null || true
+  IFS= read -r KEY
+  stty echo 2>/dev/null || true
+  printf '\n' >&2
+  KEY="$(normalize_key "$KEY")"
+fi
+
+if [ -z "$KEY" ]; then
+  echo "No valid Earthaccess key was found. Copy only the revealed key and retry." >&2
+  exit 1
+fi
+
+case "$KEY" in
+  sk-*) ;;
+  *) echo "The Earthaccess key is invalid." >&2; exit 1 ;;
+esac
+if [ "${#KEY}" -lt 16 ] || [ "${#KEY}" -gt 128 ]; then
+  echo "The Earthaccess key has an invalid length." >&2
+  exit 1
+fi
+case "$KEY" in
+  *[!A-Za-z0-9_-]*) echo "The Earthaccess key contains invalid characters." >&2; exit 1 ;;
+esac
+
+if command -v curl >/dev/null 2>&1; then
+  status="$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' \
+    -H "Authorization: Bearer $KEY" "https://llm.earthaccess.org/key/info" || true)"
+  if [ "$status" != "200" ]; then
+    echo "The Earthaccess gateway rejected this key (HTTP ${status:-unknown})." >&2
+    echo "Reveal a valid key from the enrollment page and retry." >&2
+    exit 1
+  fi
+fi
+
+export EARTHACCESS_INFERENCE_KEY="$KEY"
+bash "$REPO_ROOT/vendor/earthaccess-config.sh" --install --agent "$AGENT"
+
+unset EARTHACCESS_INFERENCE_KEY
+BIN_DIR="${XDG_BIN_HOME:-$HOME/.local/bin}"
+WRAPPER="$BIN_DIR/earthaccess-$AGENT"
+[ -x "$WRAPPER" ] || { echo "agent wrapper was not created: $WRAPPER" >&2; exit 1; }
+
+if [ "$CONFIGURE_ONLY" -eq 1 ]; then
+  echo "Configured $(claim_name "$AGENT"). Run ./start again to launch it."
+  exit 0
+fi
+
+echo "Starting $(claim_name "$AGENT") from $REPO_ROOT"
+exec "$WRAPPER"
