@@ -3,6 +3,7 @@
 Welcome, humans and agents.
 
 [![Use this template](https://img.shields.io/badge/Use_this_template-AGU26-2ea44f?logo=github)](https://github.com/earthaccess-agu26/agent/generate)
+[![Test the dev container](https://img.shields.io/badge/Test_the_dev_container-Codespaces-2ea44f?logo=github)](https://codespaces.new/earthaccess-agu26/agent)
 
 
 This is the starter repository for the AGU 2026 earthaccess hackathon. Over four hours, participants investigate a scientific question with NASA Earthdata and [`earthaccess`](https://earthaccess.readthedocs.io/), using Claude Code, ChatGPT Codex, OpenCode, or Pi as a research collaborator.
