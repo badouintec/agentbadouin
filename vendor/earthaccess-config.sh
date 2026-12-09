@@ -127,7 +127,11 @@ EOF
 # EARTHACCESS_INFERENCE_WRAPPER
 set -eu
 key=${EARTHACCESS_INFERENCE_KEY:-}
-if [ -z "${key}" ] && [ -s "${XDG_CONFIG_HOME:-${HOME}/.config}/earthaccess-inference/credential" ]; then key=$(cat "${XDG_CONFIG_HOME:-${HOME}/.config}/earthaccess-inference/credential"); fi
+if [ -z "${key}" ]; then
+  if command -v secret-tool >/dev/null 2>&1; then key=$(secret-tool lookup service earthaccess-inference account "${USER:-$(id -un)}" 2>/dev/null || true); fi
+  if [ -z "${key}" ] && [ "$(uname -s)" = "Darwin" ] && command -v security >/dev/null 2>&1; then key=$(security find-generic-password -s earthaccess-inference -a "${USER:-$(id -un)}" -w 2>/dev/null || true); fi
+  if [ -z "${key}" ] && [ -s "${XDG_CONFIG_HOME:-${HOME}/.config}/earthaccess-inference/credential" ]; then key=$(cat "${XDG_CONFIG_HOME:-${HOME}/.config}/earthaccess-inference/credential"); fi
+fi
 [ -n "${key}" ] || { echo "Earthaccess credential not found; run scripts/earthaccess-config --install" >&2; exit 1; }
 export EARTHACCESS_INFERENCE_KEY="${key}"
 export OPENAI_BASE_URL="https://llm.earthaccess.org/v1"
@@ -140,7 +144,11 @@ EOF
 # EARTHACCESS_INFERENCE_WRAPPER
 set -eu
 key=${EARTHACCESS_INFERENCE_KEY:-}
-if [ -z "${key}" ] && [ -s "${XDG_CONFIG_HOME:-${HOME}/.config}/earthaccess-inference/credential" ]; then key=$(cat "${XDG_CONFIG_HOME:-${HOME}/.config}/earthaccess-inference/credential"); fi
+if [ -z "${key}" ]; then
+  if command -v secret-tool >/dev/null 2>&1; then key=$(secret-tool lookup service earthaccess-inference account "${USER:-$(id -un)}" 2>/dev/null || true); fi
+  if [ -z "${key}" ] && [ "$(uname -s)" = "Darwin" ] && command -v security >/dev/null 2>&1; then key=$(security find-generic-password -s earthaccess-inference -a "${USER:-$(id -un)}" -w 2>/dev/null || true); fi
+  if [ -z "${key}" ] && [ -s "${XDG_CONFIG_HOME:-${HOME}/.config}/earthaccess-inference/credential" ]; then key=$(cat "${XDG_CONFIG_HOME:-${HOME}/.config}/earthaccess-inference/credential"); fi
+fi
 [ -n "${key}" ] || { echo "Earthaccess credential not found; run scripts/earthaccess-config --install" >&2; exit 1; }
 export EARTHACCESS_INFERENCE_KEY="${key}"
 export OPENAI_BASE_URL="https://llm.earthaccess.org/v1"
@@ -223,6 +231,16 @@ smoke() {
   echo "  status/time: ${anthropic}"
 }
 
+run_bounded() {
+  if command -v timeout >/dev/null 2>&1; then
+    timeout 60 "$@"
+  elif command -v gtimeout >/dev/null 2>&1; then
+    gtimeout 60 "$@"
+  else
+    "$@"
+  fi
+}
+
 if [ "${PRINT_KEY}" -eq 1 ]; then
   get_key
   exit 0
@@ -258,28 +276,28 @@ if [ "${MODE}" = "enable" ]; then
       claude|all)
         if command -v claude >/dev/null 2>&1; then
           echo "verify: Claude Code CLI"
-          timeout 60 "${BIN_DIR}/earthaccess-claude" -p "Reply with exactly OK." --model claude-haiku-5-5 --no-session-persistence 2>&1 | tail -n 5 || echo "  Claude Code CLI verification failed"
+          run_bounded "${BIN_DIR}/earthaccess-claude" -p "Reply with exactly OK." --model claude-haiku-5-5 --no-session-persistence 2>&1 | tail -n 5 || echo "  Claude Code CLI verification failed"
         fi ;;
     esac
     case "${AGENT}" in
       opencode|all)
         if command -v opencode >/dev/null 2>&1; then
           echo "verify: OpenCode CLI"
-          timeout 60 "${BIN_DIR}/earthaccess-opencode" run "Reply with exactly OK." 2>&1 | tail -n 5 || echo "  OpenCode CLI verification failed"
+          run_bounded "${BIN_DIR}/earthaccess-opencode" run "Reply with exactly OK." 2>&1 | tail -n 5 || echo "  OpenCode CLI verification failed"
         fi ;;
     esac
     case "${AGENT}" in
       codex|all)
         if command -v codex >/dev/null 2>&1; then
           echo "verify: Codex CLI"
-          timeout 60 "${BIN_DIR}/earthaccess-codex" exec --skip-git-repo-check "Reply with exactly OK." 2>&1 | tail -n 5 || echo "  Codex CLI verification failed"
+          run_bounded "${BIN_DIR}/earthaccess-codex" exec --skip-git-repo-check "Reply with exactly OK." 2>&1 | tail -n 5 || echo "  Codex CLI verification failed"
         fi ;;
     esac
     case "${AGENT}" in
       pi|all)
         if command -v pi >/dev/null 2>&1; then
           echo "verify: Pi CLI"
-          timeout 60 "${BIN_DIR}/earthaccess-pi" "Reply with exactly OK." 2>&1 | tail -n 5 || echo "  Pi CLI verification failed"
+          run_bounded "${BIN_DIR}/earthaccess-pi" "Reply with exactly OK." 2>&1 | tail -n 5 || echo "  Pi CLI verification failed"
         fi ;;
     esac
   fi
