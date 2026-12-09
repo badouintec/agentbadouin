@@ -196,6 +196,8 @@ fi
 export EARTHACCESS_INFERENCE_KEY="${key}"
 OC_CONFIG="${XDG_CONFIG_HOME:-${HOME}/.config}/earthaccess-inference/opencode.json"
 [ -f "${OC_CONFIG}" ] && export OPENCODE_CONFIG="${OC_CONFIG}"
+# OpenCode v2 ships as "opencode2"; prefer it when present, else v1 "opencode".
+if command -v opencode2 >/dev/null 2>&1; then exec opencode2 "$@"; fi
 exec opencode "$@"
 EOF
   cat > "${BIN_DIR}/earthaccess-pi" <<'EOF'
