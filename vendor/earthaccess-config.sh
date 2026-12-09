@@ -86,6 +86,66 @@ remove_key() {
   rm -f "${KEY_FILE}"
 }
 
+write_opencode_config() {
+  # OpenCode resolves providers from configuration, not from OPENAI_* env vars.
+  # Write a managed config and select it with OPENCODE_CONFIG from the wrapper.
+  # Both the v1 schema (provider/npm/options) and the v2 schema
+  # (providers/package/settings) are emitted so either OpenCode generation
+  # picks up the endpoint; each release reads only the key it understands.
+  # The raw key is never stored here: it is read from the exported env var.
+  mkdir -p "${STATE_DIR}"
+  chmod 700 "${STATE_DIR}" 2>/dev/null || true
+  cat > "${STATE_DIR}/opencode.json" <<'OPENCODE_JSON'
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "earthaccess/gpt-6-luna",
+  "provider": {
+    "earthaccess": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Earthaccess Inference",
+      "options": {
+        "baseURL": "https://llm.earthaccess.org/v1",
+        "apiKey": "{env:EARTHACCESS_INFERENCE_KEY}"
+      },
+      "models": {
+        "gpt-6.2-sol": { "name": "earthaccess-gpt-6.2-sol" },
+        "gpt-6-luna": { "name": "earthaccess-gpt-6-luna" },
+        "gpt-6.1-terra": { "name": "earthaccess-gpt-6.1-terra" },
+        "claude-opus-5-5": { "name": "earthaccess-claude-opus-5-5" },
+        "claude-sonnet-5-5": { "name": "earthaccess-claude-sonnet-5-5" },
+        "claude-haiku-5-5": { "name": "earthaccess-claude-haiku-5-5" },
+        "Kimi-K3.1-Pro": { "name": "earthaccess-Kimi-K3.1-Pro" },
+        "glm-5.3": { "name": "earthaccess-glm-5.3" },
+        "glm-5.3-Flash": { "name": "earthaccess-glm-5.3-Flash" }
+      }
+    }
+  },
+  "providers": {
+    "earthaccess": {
+      "name": "Earthaccess Inference",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "env": ["EARTHACCESS_INFERENCE_KEY"],
+      "settings": {
+        "baseURL": "https://llm.earthaccess.org/v1"
+      },
+      "models": {
+        "gpt-6.2-sol": { "name": "earthaccess-gpt-6.2-sol" },
+        "gpt-6-luna": { "name": "earthaccess-gpt-6-luna" },
+        "gpt-6.1-terra": { "name": "earthaccess-gpt-6.1-terra" },
+        "claude-opus-5-5": { "name": "earthaccess-claude-opus-5-5" },
+        "claude-sonnet-5-5": { "name": "earthaccess-claude-sonnet-5-5" },
+        "claude-haiku-5-5": { "name": "earthaccess-claude-haiku-5-5" },
+        "Kimi-K3.1-Pro": { "name": "earthaccess-Kimi-K3.1-Pro" },
+        "glm-5.3": { "name": "earthaccess-glm-5.3" },
+        "glm-5.3-Flash": { "name": "earthaccess-glm-5.3-Flash" }
+      }
+    }
+  }
+}
+OPENCODE_JSON
+  chmod 600 "${STATE_DIR}/opencode.json"
+}
+
 write_wrappers() {
   mkdir -p "${BIN_DIR}"
   cat > "${BIN_DIR}/earthaccess-codex" <<'EOF'
@@ -134,9 +194,8 @@ if [ -z "${key}" ]; then
 fi
 [ -n "${key}" ] || { echo "Earthaccess credential not found; run scripts/earthaccess-config --install" >&2; exit 1; }
 export EARTHACCESS_INFERENCE_KEY="${key}"
-export OPENAI_BASE_URL="https://llm.earthaccess.org/v1"
-export OPENAI_API_KEY="${key}"
-export OPENAI_MODEL="gpt-6-luna"
+OC_CONFIG="${XDG_CONFIG_HOME:-${HOME}/.config}/earthaccess-inference/opencode.json"
+[ -f "${OC_CONFIG}" ] && export OPENCODE_CONFIG="${OC_CONFIG}"
 exec opencode "$@"
 EOF
   cat > "${BIN_DIR}/earthaccess-pi" <<'EOF'
@@ -262,6 +321,7 @@ if [ "${MODE}" = "enable" ]; then
     exit 1
   fi
   store_key "${key}"
+  write_opencode_config
   python3 "${SCRIPT_DIR}/onboarding_config.py" enable --state "${STATE_DIR}/state.json" --codex "${CODEX_CONFIG}" --claude "${CLAUDE_CONFIG}" >/dev/null
   write_wrappers
   echo "Earthaccess integration enabled."
@@ -305,6 +365,7 @@ if [ "${MODE}" = "enable" ]; then
 else
   python3 "${SCRIPT_DIR}/onboarding_config.py" disable --state "${STATE_DIR}/state.json" --codex "${CODEX_CONFIG}" --claude "${CLAUDE_CONFIG}" >/dev/null
   remove_wrappers
+  rm -f "${STATE_DIR}/opencode.json"
   remove_key
   echo "Earthaccess integration disabled; previous configuration restored where backups existed."
   echo "Server-side access was not changed."
