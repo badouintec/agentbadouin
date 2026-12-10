@@ -219,3 +219,11 @@ _Append short, factual entries below. Include only the fields that are relevant.
 - **Outcome:** Successful. `https://badouintec.github.io/agentbadouin/work/report.html` returned HTTP 200 (1,395,270 bytes) and the root page redirects to it. The staged diff was scanned for credential-like strings and personal paths with no findings; `data/` files stay untracked and `reports/` was not committed. Nothing has been submitted to `earthaccess-agu26/reports`.
 - **Evidence:** Commit `1ec60d0`; the Pages URL above.
 - **Human involvement:** Publication on GitHub Pages was requested by the participant (relayed by the coordinating agent); the report awaits the participant's review and approval before any submission.
+
+### 2026-12-09 17:35 — Report submitted to the central repository
+
+- **Task:** Submit the approved workflow report to `earthaccess-agu26/reports` and record the fork's final state.
+- **Resources:** `gh`, `git`; `reports/2026-12-09-badouintec.md`; central repository `earthaccess-agu26/reports` (default branch `main`).
+- **Outcome:** Successful. Before submitting: `gh` authenticated as `badouintec` with write access to the central repository, the filename did not exist there, and no branch with a conflicting name existed. The report was added alone (one file, 180 lines, SHA-256 identical to the approved local copy, participant assessment left unanswered) on branch `reports/badouintec` from a temporary clone, and pull request #2 was opened against `main`. The pull request was not merged. The same report and this journal were committed to `main` of the fork as `616a9c1`.
+- **Evidence:** https://github.com/earthaccess-agu26/reports/pull/2 (state OPEN, mergeable, 1 changed file); fork commit `616a9c1`.
+- **Human involvement:** The participant explicitly approved submission of the report as it stood, with the participant assessment unanswered; the pull request was opened only after that approval.
